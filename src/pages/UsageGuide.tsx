@@ -54,7 +54,14 @@ function UsageGuide() {
             externalLink={true}
           />
           <ActionCard
-            title="Google Sheets Ext."
+            title="MCP Server"
+            description="Building AI agents? Try our MCP server."
+            linkAriaLabel="Open a new tab with the MCP Server documentation. Building AI agents? Try our MCP server."
+            linkValue="https://developers.google.com/travel/impact-model/docs/mcp"
+            externalLink={true}
+          />
+          <ActionCard
+            title="Google Sheets Extension"
             description="Not a developer? Try the Google Sheets extension."
             linkAriaLabel="Open a new tab with the
             Google Sheets extension. Not a developer? Try the Google Sheets extension."

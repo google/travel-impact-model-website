@@ -32,10 +32,13 @@
   }
 
   .action-card-container {
-    display: flex;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    row-gap: 12px;
+    column-gap: 0px;
 
     @media only screen and (max-width: styles.$screen-max-width) {
-      flex-direction: column;
+      grid-template-columns: 1fr;
       min-height: auto;
     }
 
