@@ -273,7 +273,9 @@ function formatDataValue(value: ProvenanceEntryWithValue): string | React.JSX.El
   return "Not Available";
 }
 
-function formatDataStrategy(entry: EmissionsProvenance_EmissionsProvenanceEntry): string {
+function formatDataStrategy(
+  entry: EmissionsProvenance_EmissionsProvenanceEntry
+): string | React.JSX.Element {
   switch (entry.fuelBurnEeaStrategy) {
     case EmissionsProvenance_EmissionsProvenanceEntry_FuelBurnEea_Strategy.STRATEGY_UNSPECIFIED:
       return "Not Available";
@@ -282,12 +284,15 @@ function formatDataStrategy(entry: EmissionsProvenance_EmissionsProvenanceEntry)
     case EmissionsProvenance_EmissionsProvenanceEntry_FuelBurnEea_Strategy.AIRCRAFT_MAPPING_FALLBACK:
       return "Calculated using a fallback aircraft model";
     case EmissionsProvenance_EmissionsProvenanceEntry_FuelBurnEea_Strategy.AIRCRAFT_MAPPING_FALLBACK_WITH_CORRECTION_FACTOR:
-      return `Calculated using a fallback aircraft model with a ${(
-        <Link
-          text="winglet/sharklet correction factor"
-          href="https://github.com/google/travel-impact-model#flight-level-coe-estimates"
-        />
-      )}`;
+      return (
+        <>
+          Calculated using a fallback aircraft model with a{" "}
+          <Link
+            text="winglet/sharklet correction factor"
+            href="https://github.com/google/travel-impact-model#flight-level-coe-estimates"
+          />
+        </>
+      );
   }
   switch (entry.loadFactorsT100Strategy) {
     case EmissionsProvenance_EmissionsProvenanceEntry_LoadFactorsT100_Strategy.CARRIER_ROUTE_MONTH:

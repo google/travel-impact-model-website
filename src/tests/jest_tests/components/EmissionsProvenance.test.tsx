@@ -36,7 +36,6 @@ import {
   ContrailsImpactBucket,
 } from "../../../api/proto/generated/travelImpactModelProto";
 import { render, screen } from "@testing-library/react";
-import Link from "../../../components/Link";
 import "@testing-library/jest-dom";
 import React from "react";
 
@@ -406,14 +405,7 @@ describe("EmissionsProvenance", () => {
 
     // Strategies
     expect(
-      screen.getByText(
-        `Calculated using a fallback aircraft model with a ${(
-          <Link
-            text="winglet/sharklet correction factor"
-            href="https://github.com/google/travel-impact-model#flight-level-coe-estimates"
-          />
-        )}`
-      )
+      screen.getByText("Calculated using a fallback aircraft model with a", { exact: false })
     ).not.toBeEmptyDOMElement();
     expect(
       screen.getByText("Calculated using carrier, route, and month of travel")
