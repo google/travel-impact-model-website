@@ -17,11 +17,14 @@ import {
   ComputeDetailedFlightEmissionsResponse,
   ComputeTypicalFlightEmissionsRequest,
   ComputeTypicalFlightEmissionsResponse,
+  ComputeScope3DetailedFlightEmissionsRequest,
+  ComputeScope3DetailedFlightEmissionsResponse,
   EmissionsGramsPerPax,
 } from "./proto/generated/travelImpactModelProto";
 import { FirebaseApp } from "firebase/app";
 import getTypicalFlightEmissionsData from "./getTypicalFlightEmissionsData";
 import getDetailedFlightEmissionsData from "./getDetailedFlightEmissionsData";
+import getScope3DetailedFlightEmissionsData from "./getScope3DetailedFlightEmissionsData";
 
 function convertGramsToKilograms(value: number | undefined) {
   if (value === undefined) {
@@ -81,6 +84,31 @@ const travelImpactModelApi = {
                 flight.flightEmissionsDetails.emissionsBreakdown?.wttEmissionsGramsPerPax
               );
           }
+        }
+      });
+    }
+
+    return data;
+  },
+  async getComputeScope3DetailedFlightEmissions(
+    request: ComputeScope3DetailedFlightEmissionsRequest,
+    app: FirebaseApp
+  ): Promise<ComputeScope3DetailedFlightEmissionsResponse> {
+    const response = await getScope3DetailedFlightEmissionsData(request, app);
+    const data = ComputeScope3DetailedFlightEmissionsResponse.fromJSON(response);
+
+    if (data.flightsDetailedEmissions !== undefined) {
+      data.flightsDetailedEmissions.forEach((flight) => {
+        if (flight.flightEmissions !== undefined) {
+          flight.flightEmissions.wtwEmissionsGramsPerPax = convertGramsToKilograms(
+            flight.flightEmissions.wtwEmissionsGramsPerPax
+          );
+          flight.flightEmissions.wttEmissionsGramsPerPax = convertGramsToKilograms(
+            flight.flightEmissions.wttEmissionsGramsPerPax
+          );
+          flight.flightEmissions.ttwEmissionsGramsPerPax = convertGramsToKilograms(
+            flight.flightEmissions.ttwEmissionsGramsPerPax
+          );
         }
       });
     }

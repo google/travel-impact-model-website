@@ -1,0 +1,82 @@
+{
+  "flightsDetailedEmissions": [
+    {
+      "flightEmissions": {
+        "flight": {
+          "departureDate": {
+            "year": 2026,
+            "month": 8,
+            "day": 26
+          },
+          "cabinClass": "ECONOMY",
+          "origin": "SFO",
+          "destination": "LHR",
+          "carrierCode": "UA",
+          "flightNumber": 901
+        },
+        "wtwEmissionsGramsPerPax": "464192",
+        "source": "TIM_EMISSIONS",
+        "ttwEmissionsGramsPerPax": "385958",
+        "wttEmissionsGramsPerPax": "78234"
+      },
+      "emissionsMetadata": {
+        "emissionsProvenance": {
+          "provenanceEntries": [
+            {
+              "provenanceEntryType": "FUEL_BURN",
+              "source": "EEA",
+              "fuelBurnEeaStrategy": "AIRCRAFT_MAPPING_EXACT",
+              "dataCategory": "PRIMARY"
+            },
+            {
+              "provenanceEntryType": "LOAD_FACTORS",
+              "source": "T100",
+              "sourceVersion": "2025-9",
+              "loadFactorsT100Strategy": "CARRIER_ROUTE_MONTH",
+              "dataCategory": "MODELED",
+              "loadFactorsData": 0.81192429064533278
+            },
+            {
+              "provenanceEntryType": "CARGO_MASS_FRACTION",
+              "source": "T100",
+              "sourceVersion": "2026-5",
+              "cargoMassFractionT100Strategy": "CARRIER_ROUTE_AIRCRAFT_CLASS",
+              "dataCategory": "MODELED",
+              "cargoMassFractionData": 0.19103696918677696
+            },
+            {
+              "provenanceEntryType": "SEATING_CONFIG",
+              "source": "OPERATING_CARRIER",
+              "dataCategory": "PRIMARY"
+            },
+            {
+              "provenanceEntryType": "SEAT_AREA_RATIOS",
+              "source": "IATA",
+              "sourceVersion": "IATA_RP_1726",
+              "dataCategory": "DEFAULT",
+              "seatAreaRatioIataStrategy": "WIDE_AIRCRAFT_BODY",
+              "seatAreaRatioData": {
+                "first": 5,
+                "business": 4,
+                "premiumEconomy": 1.5,
+                "economy": 1
+              }
+            },
+            {
+              "provenanceEntryType": "DISTANCE_ADJUSTMENT",
+              "source": "ICL",
+              "dataCategory": "MODELED",
+              "distanceAdjustmentStrategy": "ORIGIN_DESTINATION",
+              "estimatedFlightDistanceKm": 8902
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "modelVersion": {
+    "major": 2,
+    "minor": 0,
+    "patch": 0
+  }
+}
