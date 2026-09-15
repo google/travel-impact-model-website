@@ -11,10 +11,10 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
-
 import { Typography } from "@mui/material";
 import {
   ComputeDetailedFlightEmissionsResponse,
+  ComputeScope3DetailedFlightEmissionsResponse,
   EmissionsProvenance_EmissionsProvenanceEntry,
   EmissionsProvenance_EmissionsProvenanceEntry_DataSource,
   EmissionsProvenance_EmissionsProvenanceEntry_DataCategory,
@@ -33,15 +33,12 @@ import "./EmissionsProvenance.scss";
 import { useState, ReactNode } from "react";
 import { ClickAwayListener, IconButton, Tooltip } from "@mui/material";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
-
 interface InfoTooltipProps {
   title: ReactNode;
   ariaLabel?: string;
 }
-
 export function InfoTooltip({ title, ariaLabel = "Click to show tooltip." }: InfoTooltipProps) {
   const [open, setOpen] = useState(false);
-
   return (
     <ClickAwayListener onClickAway={() => setOpen(false)}>
       <Tooltip className="info-icon" title={title} onClose={() => setOpen(false)} open={open}>
@@ -55,11 +52,9 @@ export function InfoTooltip({ title, ariaLabel = "Click to show tooltip." }: Inf
     </ClickAwayListener>
   );
 }
-
 interface SourceProps {
   value: EmissionsProvenance_EmissionsProvenanceEntry;
 }
-
 export function FuelBurnSource({ value }: SourceProps): React.JSX.Element | undefined {
   if (value.source === EmissionsProvenance_EmissionsProvenanceEntry_DataSource.EEA) {
     return (
@@ -95,7 +90,6 @@ export function FuelBurnSource({ value }: SourceProps): React.JSX.Element | unde
     );
   }
 }
-
 export function LoadFactorSource({ value }: SourceProps): React.JSX.Element | undefined {
   if (value.source === EmissionsProvenance_EmissionsProvenanceEntry_DataSource.T100) {
     return (
@@ -132,7 +126,6 @@ export function LoadFactorSource({ value }: SourceProps): React.JSX.Element | un
     );
   }
 }
-
 export function CargoMassFractionSource({ value }: SourceProps): React.JSX.Element | undefined {
   if (value.source === EmissionsProvenance_EmissionsProvenanceEntry_DataSource.T100) {
     return (
@@ -147,7 +140,6 @@ export function CargoMassFractionSource({ value }: SourceProps): React.JSX.Eleme
     );
   }
 }
-
 export function PassengerSeatSource({ value }: SourceProps): React.JSX.Element | undefined {
   const aircraftConfigFromSchedulesSource = (
     <li key="schedulesSources">
@@ -163,7 +155,6 @@ export function PassengerSeatSource({ value }: SourceProps): React.JSX.Element |
       File&quot; provided by <Link text="OAG" href="https://oag.com/" />
     </li>
   );
-
   let dataSources: React.JSX.Element[] | undefined = undefined;
   if (value.source === EmissionsProvenance_EmissionsProvenanceEntry_DataSource.OPERATING_CARRIER) {
     dataSources = [aircraftConfigFromSchedulesSource];
@@ -174,10 +165,8 @@ export function PassengerSeatSource({ value }: SourceProps): React.JSX.Element |
   ) {
     dataSources = [aircraftConfigFromSchedulesSource, fleetLevelAircraftConfigSource];
   }
-
   if (dataSources) return <ul>{dataSources}</ul>;
 }
-
 export function SeatAreaRatioSource({ value }: SourceProps): React.JSX.Element | undefined {
   if (value.source === EmissionsProvenance_EmissionsProvenanceEntry_DataSource.IATA) {
     return (
@@ -192,7 +181,6 @@ export function SeatAreaRatioSource({ value }: SourceProps): React.JSX.Element |
     );
   }
 }
-
 export function DistanceAdjustmentSource({ value }: SourceProps): React.JSX.Element | undefined {
   if (value.source === EmissionsProvenance_EmissionsProvenanceEntry_DataSource.ICL) {
     return (
@@ -207,7 +195,6 @@ export function DistanceAdjustmentSource({ value }: SourceProps): React.JSX.Elem
     );
   }
 }
-
 export function EasaLabelSource(): React.JSX.Element {
   return (
     <ul>
@@ -217,15 +204,13 @@ export function EasaLabelSource(): React.JSX.Element {
     </ul>
   );
 }
-
 /******************************************
  * Emissions provenance table
  ******************************************/
-
 type Props = {
-  emissionsData: ComputeDetailedFlightEmissionsResponse;
+  emissionsData?: ComputeDetailedFlightEmissionsResponse;
+  scope3EmissionsData?: ComputeScope3DetailedFlightEmissionsResponse;
 };
-
 function formatProvenanceType(name: string, description?: string): string | React.JSX.Element {
   return (
     <div>
@@ -240,11 +225,9 @@ function formatProvenanceType(name: string, description?: string): string | Reac
     </div>
   );
 }
-
 function toSentenceCase(str: string): string {
   return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
 }
-
 interface ProvenanceEntryWithValue extends EmissionsProvenance_EmissionsProvenanceEntry {
   loadFactorsData?: number;
   cargoMassFractionData?: number;
@@ -256,7 +239,6 @@ interface ProvenanceEntryWithValue extends EmissionsProvenance_EmissionsProvenan
   };
   estimatedFlightDistanceKm?: number;
 }
-
 function formatDataValue(value: ProvenanceEntryWithValue): string | React.JSX.Element {
   if (value.loadFactorsData !== undefined) return `${(value.loadFactorsData * 100).toFixed(1)}%`;
   if (value.cargoMassFractionData !== undefined)
@@ -272,7 +254,6 @@ function formatDataValue(value: ProvenanceEntryWithValue): string | React.JSX.El
   if (value.estimatedFlightDistanceKm !== undefined) return `${value.estimatedFlightDistanceKm} km`;
   return "Not Available";
 }
-
 function formatDataStrategy(
   entry: EmissionsProvenance_EmissionsProvenanceEntry
 ): string | React.JSX.Element {
@@ -335,15 +316,12 @@ function formatDataStrategy(
   if (entry.seatAreaRatioData == undefined) return "Derived from aircraft configuration"; //return entry.seatAreaRatioData.business.toString();
   return "Not Available";
 }
-
-function getEasaLabelRowData({ emissionsData }: Props): RowData[] {
+function getEasaLabelRowData(props: Props): RowData[] {
   const easaData =
-    emissionsData.flightsWithDetailedEmissions[0].emissionsMetadata?.easaLabelMetadata;
-
+    props.emissionsData?.flightsWithDetailedEmissions[0].emissionsMetadata?.easaLabelMetadata;
   if (easaData === undefined || easaData.safDiscountPercentage === undefined) {
     return [];
   }
-
   const easaSource = EasaLabelSource();
   const rowsData: RowData[] = [
     {
@@ -361,16 +339,15 @@ function getEasaLabelRowData({ emissionsData }: Props): RowData[] {
   ];
   return rowsData;
 }
-
-function getProvenanceRowData({ emissionsData }: Props): RowData[] {
-  const provenanceData =
-    emissionsData.flightsWithDetailedEmissions[0].emissionsMetadata?.emissionsProvenance
-      ?.provenanceEntries;
+function getProvenanceRowData(props: Props): RowData[] {
+  const flightMetadata = props.emissionsData
+    ? props.emissionsData.flightsWithDetailedEmissions[0].emissionsMetadata
+    : props.scope3EmissionsData?.flightsDetailedEmissions[0].emissionsMetadata;
+  const provenanceData = flightMetadata?.emissionsProvenance?.provenanceEntries;
   // If provenance data is undefined, return nothing.
   if (provenanceData === undefined || provenanceData.length === 0) {
     return [];
   }
-
   const rowsData: RowData[] = [];
   provenanceData.forEach((value) => {
     const type = value.provenanceEntryType;
@@ -378,7 +355,6 @@ function getProvenanceRowData({ emissionsData }: Props): RowData[] {
       EmissionsProvenance_EmissionsProvenanceEntry_DataCategory[value.dataCategory];
     const dataCategory =
       value.dataCategory && dataCategoryStr ? toSentenceCase(dataCategoryStr) : "Unspecified";
-
     switch (type) {
       case EmissionsProvenance_EmissionsProvenanceEntryType.FUEL_BURN: {
         const fuelBurnSources = FuelBurnSource({ value: value });
@@ -490,22 +466,16 @@ function getProvenanceRowData({ emissionsData }: Props): RowData[] {
       }
     }
   });
-
   return rowsData;
 }
-
-function EmissionsProvenance({ emissionsData }: Props): React.JSX.Element {
+function EmissionsProvenance(props: Props): React.JSX.Element {
   const isEasaLabel =
-    emissionsData.flightsWithDetailedEmissions[0].flightEmissionsDetails?.source == Source.EASA;
-
-  const rowsData = isEasaLabel
-    ? getEasaLabelRowData({ emissionsData })
-    : getProvenanceRowData({ emissionsData });
-
+    props.emissionsData?.flightsWithDetailedEmissions[0].flightEmissionsDetails?.source ==
+    Source.EASA;
+  const rowsData = isEasaLabel ? getEasaLabelRowData(props) : getProvenanceRowData(props);
   if (rowsData.length == 0) {
     return <></>;
   }
-
   const tableData = {
     headers: [
       "Provenance Type",
@@ -539,7 +509,6 @@ function EmissionsProvenance({ emissionsData }: Props): React.JSX.Element {
     ],
     rows: rowsData,
   };
-
   return (
     <div className={isEasaLabel ? "emissions-provenance-table easa" : "emissions-provenance-table"}>
       <Typography variant="h4" component="h2">
@@ -558,5 +527,4 @@ function EmissionsProvenance({ emissionsData }: Props): React.JSX.Element {
     </div>
   );
 }
-
 export default EmissionsProvenance;
