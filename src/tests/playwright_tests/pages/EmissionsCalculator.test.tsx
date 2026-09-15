@@ -40,6 +40,18 @@ test("should not have any automatically detectable WCAG A or AA violations", asy
   expect(accessibilityScanResults.violations).toEqual([]);
 });
 
+test("should not have any automatically detectable WCAG A or AA violations for scope3", async ({
+  page,
+}) => {
+  await page.goto("/lookup/scope3-flight");
+
+  const accessibilityScanResults = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .analyze();
+
+  expect(accessibilityScanResults.violations).toEqual([]);
+});
+
 test("render default", async ({ page }) => {
   await mockCurrentTime(page, new Date("April 2 2032").valueOf());
   await page.goto("/lookup/flight");
@@ -108,4 +120,74 @@ test("show 1 plus year future dates tooltip", async ({ page }) => {
 test("render multiple flights", async ({ page }) => {
   await page.goto("/lookup/flight?itinerary=ZRH-NYC-LH-123-20300827,NYC-MUC-BA-456-20300827");
   await expect(page).toHaveScreenshot({ fullPage: true });
+});
+
+test("render scope3 default", async ({ page }) => {
+  await mockCurrentTime(page, new Date("April 2 2025").valueOf());
+  await page.goto("/lookup/scope3-flight");
+  await expect(page).toHaveScreenshot({ fullPage: true });
+});
+
+test("render scope3 single flight", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name.includes("easa"), "Scope 3 is not supported for EASA");
+  await mockCurrentTime(page, new Date("April 2 2025").valueOf());
+  await page.goto("/lookup/scope3-flight?itinerary=ZRH-BOS-LX-54-20240827");
+  await expect(page).toHaveScreenshot({ fullPage: true });
+});
+
+test("render scope3 single flight with model version", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name.includes("easa"), "Scope 3 is not supported for EASA");
+  await mockCurrentTime(page, new Date("April 2 2025").valueOf());
+  await page.goto("/lookup/scope3-flight?itinerary=ZRH-BOS-LX-54-20240827&v=1.2.3");
+  await expect(page).toHaveScreenshot({ fullPage: true });
+});
+
+test("render scope3 typical flight", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name.includes("easa"), "Scope 3 is not supported for EASA");
+  await mockCurrentTime(page, new Date("April 2 2025").valueOf());
+  await page.goto("/lookup/scope3-flight?itinerary=ZRH-BOS---20240827");
+  await expect(page).toHaveScreenshot({ fullPage: true });
+});
+
+test("render scope3 multiple flights", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name.includes("easa"), "Scope 3 is not supported for EASA");
+  await mockCurrentTime(page, new Date("April 2 2025").valueOf());
+  await page.goto(
+    "/lookup/scope3-flight?itinerary=ZRH-NYC-LH-123-20240827,NYC-MUC-BA-456-20240827"
+  );
+  await expect(page).toHaveScreenshot({ fullPage: true });
+});
+
+test("render scope3 flight invalid fields", async ({ page }) => {
+  await mockCurrentTime(page, new Date("April 2 2025").valueOf());
+  await page.goto("/lookup/scope3-flight?itinerary=ZR-BO-L-12BA-20250827");
+  await expect(page).toHaveScreenshot({ fullPage: true });
+});
+
+test("transition to invalid state for scope3", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name.includes("easa"), "Scope 3 is not supported for EASA");
+  await mockCurrentTime(page, new Date("April 2 2025").valueOf());
+  await page.goto("/lookup/scope3-flight?itinerary=ZRH-BOS-LX-54-20240827");
+  await page.getByLabel("Origin", { exact: true }).fill("INVALID ORIGIN");
+  await expect(page).toHaveScreenshot({ fullPage: true });
+});
+
+test("transition to valid state for scope3", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name.includes("easa"), "Scope 3 is not supported for EASA");
+  await mockCurrentTime(page, new Date("April 2 2025").valueOf());
+  await page.goto("/lookup/scope3-flight?itinerary=Z-BOS-LX-54-20240827");
+  await page.getByLabel("Origin", { exact: true }).fill("NEW");
+  await expect(page).toHaveScreenshot({ fullPage: true });
+});
+
+test("show future dates error for scope 3", async ({ page }) => {
+  await mockCurrentTime(page, new Date("April 2 2025").valueOf());
+  await page.goto("/lookup/scope3-flight?itinerary=ZRH-BOS-LX-54-20250827");
+  await expect(page.getByText("Departure date should be in the past")).toBeVisible();
+});
+
+test("show before 2019 error for scope 3", async ({ page }) => {
+  await mockCurrentTime(page, new Date("April 2 2025").valueOf());
+  await page.goto("/lookup/scope3-flight?itinerary=ZRH-BOS-LX-54-20180827");
+  await expect(page.getByText("Departure date cannot be before 2019")).toBeVisible();
 });

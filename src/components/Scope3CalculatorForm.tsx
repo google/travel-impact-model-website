@@ -18,6 +18,13 @@ import {
   ComputeScope3DetailedFlightEmissionsRequest,
   Scope3FlightSegment,
 } from "../api/proto/generated/travelImpactModelProto";
+import {
+  getCarrierCodeHelperText,
+  getDateHelperText,
+  getDestinationHelperText,
+  getFlightNumberHelperText,
+  getOriginHelperText,
+} from "../data/flightInputValidation";
 import "./FlightCalculatorForm.scss";
 import Scope3Input from "./Scope3Input";
 
@@ -26,9 +33,25 @@ interface Scope3CalculatorFormProp {
   onSubmit: (arg: Map<number, Scope3FlightSegment>) => void;
 }
 
+function isScope3LegValid(leg: Scope3FlightSegment | undefined): boolean {
+  if (!leg) return false;
+  return (
+    !!leg.origin &&
+    !getOriginHelperText(leg.origin) &&
+    !!leg.destination &&
+    !getDestinationHelperText(leg.destination) &&
+    (!leg.carrierCode || !getCarrierCodeHelperText(leg.carrierCode)) &&
+    (!leg.flightNumber || !getFlightNumberHelperText(leg.flightNumber.toString())) &&
+    !!leg.departureDate &&
+    !getDateHelperText(leg.departureDate, /*scope3=*/ true)
+  );
+}
+
 function Scope3CalculatorForm({ request, onSubmit }: Scope3CalculatorFormProp) {
   const initialValidity = new Map(
-    request.flights.length > 0 ? request.flights.map((_, idx) => [idx, false]) : [[0, false]]
+    request.flights.length > 0
+      ? request.flights.map((leg, idx) => [idx, isScope3LegValid(leg)])
+      : [[0, false]]
   );
   const [inputRowsValid, setInputRowsValid] = useState(initialValidity);
   const [inputRowFlightLegs, setInputRowFlightLegs] = useState(
@@ -37,7 +60,10 @@ function Scope3CalculatorForm({ request, onSubmit }: Scope3CalculatorFormProp) {
 
   /** Update the `allInputsValid` state on render only. */
   useEffect(() => {
-    if (Array.from(inputRowsValid.values()).every((e) => e === true)) {
+    if (
+      request.flights.length > 0 &&
+      Array.from(inputRowsValid.values()).every((e) => e === true)
+    ) {
       onSubmit(inputRowFlightLegs);
     }
   }, []);
@@ -50,20 +76,20 @@ function Scope3CalculatorForm({ request, onSubmit }: Scope3CalculatorFormProp) {
             flightLeg={leg}
             key={index}
             setValidity={(isValid: boolean) =>
-              setInputRowsValid((row) => new Map(row.set(index, isValid)))
+              setInputRowsValid((row) => new Map(row).set(index, isValid))
             }
             setValue={(leg: Scope3FlightSegment) =>
-              setInputRowFlightLegs((map) => new Map(map.set(index, leg)))
+              setInputRowFlightLegs((map) => new Map(map).set(index, leg))
             }
           />
         ))
       ) : (
         <Scope3Input
           setValidity={(isValid: boolean) =>
-            setInputRowsValid((map) => new Map(map.set(0, isValid)))
+            setInputRowsValid((map) => new Map(map).set(0, isValid))
           }
           setValue={(leg: Scope3FlightSegment) =>
-            setInputRowFlightLegs((map) => new Map(map.set(0, leg)))
+            setInputRowFlightLegs((map) => new Map(map).set(0, leg))
           }
         />
       )}

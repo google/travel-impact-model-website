@@ -90,15 +90,20 @@ function Scope3Input(props: Scope3InputFieldsProps) {
     },
   });
 
-  function getValueAsFlight() {
-    return {
-      origin: inputs.origin.value,
-      destination: inputs.destination.value,
-      carrierCode: inputs.carrierCode.value || undefined,
-      flightNumber: inputs.flightNumber.value ? parseInt(inputs.flightNumber.value) : undefined,
+  function getValueAsFlight(): Scope3FlightSegment {
+    const segment: Scope3FlightSegment = {
+      origin: inputs.origin.value || "",
+      destination: inputs.destination.value || "",
       departureDate: convertStringToDateMessage(inputs.date.value.format("YYYYMMDD")),
       cabinClass: inputs.cabinClass.value,
-    } as Scope3FlightSegment;
+    };
+    if (inputs.carrierCode.value) {
+      segment.carrierCode = inputs.carrierCode.value;
+    }
+    if (inputs.flightNumber.value) {
+      segment.flightNumber = parseInt(inputs.flightNumber.value);
+    }
+    return segment;
   }
 
   useEffect(() => {
@@ -111,8 +116,8 @@ function Scope3Input(props: Scope3InputFieldsProps) {
       !inputs.flightNumber.helperText &&
       !!inputs.date.value &&
       !inputs.date.helperText;
-    props.setValidity(isValid);
     props.setValue(getValueAsFlight());
+    props.setValidity(isValid);
   }, [inputs]);
 
   return (
