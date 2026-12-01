@@ -19,7 +19,7 @@ const DATE_STRING_REGEX = new RegExp("^[0-9]{8}$");
 
 export function convertStringToDateMessage(dateString: string): DateMessage {
   // If it is in unexpected format, set date to today.
-  if (dateString && !DATE_STRING_REGEX.test(dateString)) {
+  if (!dateString || !DATE_STRING_REGEX.test(dateString)) {
     return {
       year: Number(dayjs().format("YYYY")),
       month: Number(dayjs().format("MM")),

@@ -24,7 +24,9 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { FirebaseApp } from "firebase/app";
 import FlightCalculatorForm from "../components/FlightCalculatorForm";
 import RouteCalculatorForm from "../components/RouteCalculatorForm";
+import Scope3CalculatorForm from "../components/Scope3CalculatorForm";
 import RouteOutputData from "../components/RouteOutputData";
+import Scope3OutputData from "../components/Scope3OutputData";
 import Footer from "../components/Footer";
 import Link from "../components/Link";
 import OutputData from "../components/OutputData";
@@ -33,6 +35,7 @@ import TIMAppBar from "../components/TIMAppBar";
 import {
   FLIGHT_ITINERARY_URL_PARAM,
   generateFlightItineraryUrlParam,
+  parseScope3ItineraryUrlParam,
   parseFlightItineraryUrlParam,
   generateRouteItineraryUrlParam,
   detailedFlightEmissionsRequestToTypicalFlightEmissionsRequest,
@@ -41,8 +44,11 @@ import travelImpactModelApi from "../api/travelImpactModelApi";
 import {
   ComputeDetailedFlightEmissionsResponse,
   ComputeTypicalFlightEmissionsResponse,
+  ComputeScope3DetailedFlightEmissionsResponse,
   Flight,
   Market,
+  Scope3FlightSegment,
+  ModelVersion,
 } from "../api/proto/generated/travelImpactModelProto";
 import "./EmissionsCalculator.scss";
 import Box from "@mui/material/Box";
@@ -59,13 +65,38 @@ function EmissionsCalculator({ app }: EmissionsCalculatorProps) {
     useState<ComputeDetailedFlightEmissionsResponse>();
   const [typicalEmissionsDataValid, setTypicalEmissionsDataValid] =
     useState<ComputeTypicalFlightEmissionsResponse>();
+  const [scope3EmissionsDataValid, setScope3EmissionsDataValid] =
+    useState<ComputeScope3DetailedFlightEmissionsResponse>();
   const modelVersion = searchParams.get("v");
   const param = searchParams.get(FLIGHT_ITINERARY_URL_PARAM) ?? "";
   const flightRequest = parseFlightItineraryUrlParam(param);
   const routeRequest = detailedFlightEmissionsRequestToTypicalFlightEmissionsRequest(flightRequest);
+  const scope3Request = parseScope3ItineraryUrlParam(param);
+
+  let parsedModelVersion: ModelVersion | undefined = undefined;
+  if (modelVersion) {
+    const parts = modelVersion.split(".");
+    if (
+      parts.length === 3 &&
+      !isNaN(Number(parts[0])) &&
+      !isNaN(Number(parts[1])) &&
+      !isNaN(Number(parts[2]))
+    ) {
+      parsedModelVersion = {
+        major: parseInt(parts[0], 10),
+        minor: parseInt(parts[1], 10),
+        patch: parseInt(parts[2], 10),
+      };
+    }
+  }
+
   const url = new URL(document.location.toString());
   const [selectedTab, setSelectedTab] = useState(
-    url.pathname == "/lookup/route" ? "route" : "flight"
+    url.pathname === "/lookup/route"
+      ? "route"
+      : url.pathname === "/lookup/scope3-flight"
+        ? "scope3-flight"
+        : "flight"
   );
 
   /** Change the URL so that it contains the details of the search. */
@@ -81,8 +112,30 @@ function EmissionsCalculator({ app }: EmissionsCalculatorProps) {
     navigate(`${url.pathname}${url.search}`);
   }
 
+  function updateScope3Url(itinerary: Scope3FlightSegment[]) {
+    // For simplicity, using same flight url param logic, just setting origin and dest.
+    // Real implementation would serialize cabin class, etc. if needed.
+    const flights = itinerary.map(
+      (leg) =>
+        ({
+          origin: leg.origin,
+          destination: leg.destination,
+          operatingCarrierCode: leg.carrierCode || "",
+          flightNumber: leg.flightNumber ? leg.flightNumber.toString() : "",
+          departureDate: leg.departureDate,
+          cabinClass: leg.cabinClass,
+        }) as Flight & { cabinClass?: number }
+    );
+    const url = new URL(document.location.toString());
+    url.searchParams.set(FLIGHT_ITINERARY_URL_PARAM, generateFlightItineraryUrlParam(flights));
+    navigate(`${url.pathname}${url.search}`);
+  }
+
   const handleToggle = (event: React.MouseEvent, value: string) => {
-    if (value === "route" || value === "flight") {
+    if (value === "route" || value === "flight" || value === "scope3-flight") {
+      setEmissionsDataValid(undefined);
+      setTypicalEmissionsDataValid(undefined);
+      setScope3EmissionsDataValid(undefined);
       setSelectedTab(value);
       const url = new URL(document.location.toString());
       navigate(`/lookup/${value}${url.search}`);
@@ -90,7 +143,11 @@ function EmissionsCalculator({ app }: EmissionsCalculatorProps) {
   };
 
   function onFlightSubmit(inputRowFlightLegs: Map<number, Flight>) {
-    const flights: Flight[] = Array.from(inputRowFlightLegs.values());
+    const flights: Flight[] = Array.from(inputRowFlightLegs.values()).map((flight) => {
+      const flightData = { ...flight } as Flight & { cabinClass?: number };
+      delete flightData.cabinClass;
+      return flightData;
+    });
     updateFlightUrl(flights);
 
     const updatedRequest = {
@@ -139,13 +196,41 @@ function EmissionsCalculator({ app }: EmissionsCalculatorProps) {
     });
   }
 
+  function onScope3Submit(inputRowFlightLegs: Map<number, Scope3FlightSegment>) {
+    const flights: Scope3FlightSegment[] = Array.from(inputRowFlightLegs.values());
+    updateScope3Url(flights);
+
+    const updatedRequest = {
+      ...scope3Request,
+      flights: flights,
+      modelVersion: parsedModelVersion,
+    };
+
+    const scope3EmissionsData = travelImpactModelApi.getComputeScope3DetailedFlightEmissions(
+      updatedRequest,
+      app
+    );
+    scope3EmissionsData.then((response) => {
+      setScope3EmissionsDataValid(response);
+    });
+  }
+
   const CcLicencingLink = (
     <Link text="CC BY-SA 4.0" href="https://creativecommons.org/licenses/by-sa/4.0/" />
   );
 
+  let activeModelVersion;
+  if (selectedTab === "route") {
+    activeModelVersion = typicalEmissionsDataValid?.modelVersion;
+  } else if (selectedTab === "scope3-flight") {
+    activeModelVersion = scope3EmissionsDataValid?.modelVersion;
+  } else {
+    activeModelVersion = emissionsDataValid?.modelVersion;
+  }
+
   let modelVersionString = "";
-  if (emissionsDataValid && emissionsDataValid.modelVersion) {
-    const mv = emissionsDataValid.modelVersion;
+  if (activeModelVersion) {
+    const mv = activeModelVersion;
     modelVersionString = `Model Version: ${mv.major}.${mv.minor}.${mv.patch}`;
   }
   const modelVersionWarning = "This data is using the latest model version.";
@@ -173,14 +258,14 @@ function EmissionsCalculator({ app }: EmissionsCalculatorProps) {
             <MultiFlightForm request={flightRequest} />
           </>
         ) : (
-          // 2 tabs to select Route or Flight.
+          // 3 tabs to select Route, Flight or Scope 3 Flight.
           <>
             <Box sx={{ pb: 3 }}>
               <ToggleButtonGroup
                 exclusive
                 fullWidth
                 size="large"
-                aria-label="Select Route or Flight Emissions Calculator"
+                aria-label="Select Route, Flight or Scope 3 Flight Emissions Calculator"
                 value={selectedTab}>
                 <ToggleButton value="route" onChange={handleToggle}>
                   Route
@@ -188,9 +273,12 @@ function EmissionsCalculator({ app }: EmissionsCalculatorProps) {
                 <ToggleButton value="flight" onChange={handleToggle}>
                   Specific flight
                 </ToggleButton>
+                <ToggleButton value="scope3-flight" onChange={handleToggle}>
+                  Scope 3 flight
+                </ToggleButton>
               </ToggleButtonGroup>
             </Box>
-            {selectedTab == "route" ? (
+            {selectedTab === "route" ? (
               <Box>
                 <Typography variant="body1" component="span">
                   Add your route info to see typical emissions per passenger
@@ -198,6 +286,39 @@ function EmissionsCalculator({ app }: EmissionsCalculatorProps) {
                 <RouteCalculatorForm request={routeRequest} onSubmit={onRouteSubmit} />
                 {routeRequest.markets.length === 1 && typicalEmissionsDataValid && (
                   <RouteOutputData typicalEmissionsData={typicalEmissionsDataValid} />
+                )}
+              </Box>
+            ) : selectedTab === "scope3-flight" ? (
+              <Box>
+                <Typography variant="body1" component="span">
+                  Add your flight info to see Scope 3 Category 6 emissions estimates per passenger.
+                  Providing exact flight details yields Tier 1 (flight-specific direct flight) data,
+                  while entering origin and destination provides Tier 2 (typical route) emissions
+                </Typography>
+                <ClickAwayListener
+                  onClickAway={() => {
+                    setToolTipOpen(false);
+                  }}>
+                  <Tooltip
+                    className="info-icon"
+                    title="Scope 3 flight emissions data is only available for past flights."
+                    onClose={() => setToolTipOpen(false)}
+                    open={toolTipOpen}>
+                    <IconButton
+                      aria-label={
+                        toolTipOpen
+                          ? "Scope 3 flight emissions data is only available for past flights."
+                          : "Click to show tooltip."
+                      }
+                      onClick={() => setToolTipOpen(!toolTipOpen)}
+                      sx={{ margin: "-8px 0", padding: "16px" }}>
+                      <InfoOutlinedIcon />
+                    </IconButton>
+                  </Tooltip>
+                </ClickAwayListener>
+                <Scope3CalculatorForm request={scope3Request} onSubmit={onScope3Submit} />
+                {scope3Request.flights.length === 1 && scope3EmissionsDataValid && (
+                  <Scope3OutputData scope3EmissionsData={scope3EmissionsDataValid} />
                 )}
               </Box>
             ) : (

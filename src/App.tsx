@@ -83,6 +83,7 @@ function App({ app }: AppProps) {
             <Route path="/publications" element={<Publications />} />
             <Route path="/lookup/route" element={<EmissionsCalculator app={app} />} />
             <Route path="/lookup/flight" element={<EmissionsCalculator app={app} />} />
+            <Route path="/lookup/scope3-flight" element={<EmissionsCalculator app={app} />} />
             <Route path="/404" element={<NoPage />} />
             <Route path="*" element={<Navigate to="/404" />} />
           </Routes>

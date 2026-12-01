@@ -45,13 +45,21 @@ export function getFlightNumberHelperText(value: string | undefined) {
   }
 }
 
-export function getDateHelperText(value: DateMessage | undefined) {
+export function getDateHelperText(value: DateMessage | undefined, scope3: boolean = false) {
   const dateString = value ? convertDateMessageToString(value) : undefined;
   const valueInDayJsFormat = dayjs(dateString).isValid() ? dayjs(dateString) : dayjs();
-  if (valueInDayJsFormat < dayjs().startOf("date")) {
-    return "Departure date should be in the future";
-  } else if (valueInDayJsFormat > dayjs().startOf("date").add(NUMBER_OF_DAYS_IN_YEAR, "day")) {
-    return "Departure date cannot be more than a year in the future";
+  if (scope3) {
+    if (valueInDayJsFormat > dayjs().startOf("date")) {
+      return "Departure date should be in the past";
+    } else if (valueInDayJsFormat.year() < 2019) {
+      return "Departure date cannot be before 2019";
+    }
+  } else {
+    if (valueInDayJsFormat < dayjs().startOf("date")) {
+      return "Departure date should be in the future";
+    } else if (valueInDayJsFormat > dayjs().startOf("date").add(NUMBER_OF_DAYS_IN_YEAR, "day")) {
+      return "Departure date cannot be more than a year in the future";
+    }
   }
 }
 

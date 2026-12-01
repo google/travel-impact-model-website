@@ -98,8 +98,8 @@ function FlightInput(props: FlightInputFieldsProps) {
       !inputs.flightNumber.helperText &&
       !!inputs.date.value &&
       !inputs.date.helperText;
-    props.setValidity(isValid);
     props.setValue(getValueAsFlight());
+    props.setValidity(isValid);
   }, [inputs]);
 
   return (

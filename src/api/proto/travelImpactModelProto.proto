@@ -174,6 +174,107 @@ message TypicalFlightEmissions {
   EmissionsGramsPerPax emissions_grams_per_pax = 2;
 }
 
+// Flight parameters with which the Scope 3 emissions are fetched.
+message Scope3FlightSegment {
+  // The cabin class of the flight.
+  enum CabinClass {
+    // Unspecified cabin class.
+    CABIN_CLASS_UNSPECIFIED = 0;
+    // Economy class.
+    ECONOMY = 1;
+    // Premium economy class.
+    PREMIUM_ECONOMY = 2;
+    // Business class.
+    BUSINESS = 3;
+    // First class.
+    FIRST = 4;
+  }
+
+  // Date of the flight in the time zone of the origin airport. Only year is
+  // required for typical flight and distance-based emissions models (month and
+  // day values are ignored and therefore, can be either omitted, set to 0, or
+  // set to a valid date for those cases). Correspondingly, if a specific date
+  // is not provided for TIM emissions, we will fallback to typical flight (or
+  // distance-based) emissions.
+  Date departure_date = 1;
+
+  // The cabin class of the flight.
+  CabinClass cabin_class = 2;
+
+  // 3-character IATA airport code for
+  // flight origin, e.g. `YVR`. This is used to match specific flight if
+  // provided alongside destination, carrier, and flight number. If there is no
+  // match, we will first try to match the flight to a typical flight between
+  // the provided origin and destination airports. Otherwise, we will use the
+  // distance-based emissions model if the flight distance is provided.
+  string origin = 3;
+
+  // 3-character IATA airport code for
+  // flight destination, e.g. `ICN`. This is used to match specific flight if
+  // provided alongside origin, carrier, and flight number. If there is no
+  // match, we will first try to match the flight to a typical flight between
+  // the provided origin and destination airports. Otherwise, we will use the
+  // distance-based emissions model if the flight distance is provided.
+  string destination = 4;
+
+  // 2-character IATA carrier code, e.g.
+  // `KE`. This is required if specific flight matching is desired. Otherwise,
+  // this is unused for typical flight and distance-based emissions models. This
+  // could be both operating and marketing carrier code (i.e. codeshare is
+  // covered).
+  optional string carrier_code = 5;
+
+  // Up to 4-digit flight number,
+  // e.g. `71`, from [1, 9999]. This is first used to match a specific flight if
+  // a flight number is specified alongside origin, destination, and carrier. If
+  // a flight number is not specified, we will first try to match the flight to
+  // a typical flight between the provided origin and destination airports. If
+  // that fails and/or origin & destination are not provided, we will use the
+  // distance-based emissions model based on the flight distance provided.
+  optional int32 flight_number = 6;
+
+  // Distance in kilometers, e.g. `2423`, from [1, 2.5e16) km. This is used to
+  // match a flight to distance-based emissions when origin and destination are
+  // not provided or there are no matching typical flights.
+  optional int64 distance_km = 7;
+}
+
+// Scope 3 flight with emission estimates.
+message Scope3FlightEmissions {
+  // Matches the flight identifiers in the request.
+  Scope3FlightSegment flight = 1;
+
+  // Total flight emissions (sum of well-to-tank and tank-to-wake) per
+  // passenger based on the requested info. This is the total emissions and
+  // unless you have specific reasons for using TTW or WTT emissions, you should
+  // use this number.
+  optional int64 wtw_emissions_grams_per_pax = 2;
+
+  // Tank-to-wake flight emissions per passenger based on the requested info.
+  optional int64 ttw_emissions_grams_per_pax = 4;
+
+  // Well-to-tank flight emissions per passenger based on the requested info.
+  optional int64 wtt_emissions_grams_per_pax = 5;
+
+  // The type of matching used to compute Scope 3 emissions. This is used for
+  // the Scope 3 response, marking which of the methods was used to compute the
+  // emissions.
+  enum Scope3DataType {
+    // Unspecified data type.
+    SCOPE3_DATA_TYPE_UNSPECIFIED = 0;
+    // TIM-based emissions given origin, destination, carrier, flight number,
+    // departure date, and year.
+    TIM_EMISSIONS = 1;
+    // Typical flight emissions given origin, destination, and year.
+    TYPICAL_FLIGHT_EMISSIONS = 2;
+    // Distance-based emissions based on the distance traveled and year.
+    DISTANCE_BASED_EMISSIONS = 3;
+  }
+
+  // The source of the emissions data.
+  Scope3DataType source = 3;
+}
+
 message ComputeDetailedFlightEmissionsRequest {
 
   // Direct flights to return emission estimates for.
@@ -474,4 +575,45 @@ message ComputeDetailedFlightEmissionsResponse {
   // The model version under which emission estimates for all flights in this
   // response were computed.
   ModelVersion model_version = 2;
+}
+
+// Input definition for the
+// [ComputeScope3DetailedFlightEmissions][google.travel.sustainability.travelimpactmodel.v1.TravelImpactModelService.ComputeScope3DetailedFlightEmissions]
+// request.
+message ComputeScope3DetailedFlightEmissionsRequest {
+  // Flights to return detailed emission estimates for.
+  repeated Scope3FlightSegment flights = 1;
+
+  // The model version under which emission estimates for all flights in this
+  // request were computed.
+  ModelVersion model_version = 2;
+}
+
+// Output definition for the
+// [ComputeScope3DetailedFlightEmissions][google.travel.sustainability.travelimpactmodel.v1.TravelImpactModelService.ComputeScope3DetailedFlightEmissions]
+// response.
+message ComputeScope3DetailedFlightEmissionsResponse {
+  // List of flight segments with detailed emission estimates.
+  repeated Scope3FlightWithDetailedEmissions flights_detailed_emissions = 1;
+
+  // The model version under which emission estimates for all flights in this
+  // response were computed.
+  ModelVersion model_version = 2;
+}
+
+// Scope 3 flight segment with detailed emission estimates.
+message Scope3FlightWithDetailedEmissions {
+  // All the flight emissions data.
+  Scope3FlightEmissions flight_emissions = 1;
+
+  // Additional metadata about the flight emissions calculation, including
+  // data provenance and external references.
+  Scope3EmissionsMetadata emissions_metadata = 2;
+}
+
+// Additional metadata about the Scope 3 flight emissions calculation.
+message Scope3EmissionsMetadata {
+  // Details about the provenance of data used to calculate the emissions
+  // data, including the contributing factors with their data sources.
+  EmissionsProvenance emissions_provenance = 1;
 }

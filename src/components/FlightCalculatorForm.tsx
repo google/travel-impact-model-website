@@ -18,6 +18,13 @@ import {
   ComputeDetailedFlightEmissionsRequest,
   Flight,
 } from "../api/proto/generated/travelImpactModelProto";
+import {
+  getCarrierCodeHelperText,
+  getDateHelperText,
+  getDestinationHelperText,
+  getFlightNumberHelperText,
+  getOriginHelperText,
+} from "../data/flightInputValidation";
 import "./FlightCalculatorForm.scss";
 import FlightInput from "./FlightInput";
 
@@ -26,9 +33,27 @@ interface FlightCalculatorFormProp {
   onSubmit: (arg: Map<number, Flight>) => void;
 }
 
+function isFlightLegValid(leg: Flight | undefined): boolean {
+  if (!leg) return false;
+  return (
+    !!leg.origin &&
+    !getOriginHelperText(leg.origin) &&
+    !!leg.destination &&
+    !getDestinationHelperText(leg.destination) &&
+    !!leg.operatingCarrierCode &&
+    !getCarrierCodeHelperText(leg.operatingCarrierCode) &&
+    !!leg.flightNumber &&
+    !getFlightNumberHelperText(leg.flightNumber.toString()) &&
+    !!leg.departureDate &&
+    !getDateHelperText(leg.departureDate)
+  );
+}
+
 function FlightCalculatorForm({ request, onSubmit }: FlightCalculatorFormProp) {
   const initialValidity = new Map(
-    request.flights.length > 0 ? request.flights.map((_, idx) => [idx, false]) : [[0, false]]
+    request.flights.length > 0
+      ? request.flights.map((leg, idx) => [idx, isFlightLegValid(leg)])
+      : [[0, false]]
   );
   const [inputRowsValid, setInputRowsValid] = useState(initialValidity);
   const [inputRowFlightLegs, setInputRowFlightLegs] = useState(
@@ -37,7 +62,10 @@ function FlightCalculatorForm({ request, onSubmit }: FlightCalculatorFormProp) {
 
   /** Update the `allInputsValid` state on render only. */
   useEffect(() => {
-    if (Array.from(inputRowsValid.values()).every((e) => e === true)) {
+    if (
+      request.flights.length > 0 &&
+      Array.from(inputRowsValid.values()).every((e) => e === true)
+    ) {
       onSubmit(inputRowFlightLegs);
     }
   }, []);
@@ -50,17 +78,17 @@ function FlightCalculatorForm({ request, onSubmit }: FlightCalculatorFormProp) {
             flightLeg={leg}
             key={index}
             setValidity={(isValid: boolean) =>
-              setInputRowsValid((row) => new Map(row.set(index, isValid)))
+              setInputRowsValid((row) => new Map(row).set(index, isValid))
             }
-            setValue={(leg: Flight) => setInputRowFlightLegs((map) => new Map(map.set(index, leg)))}
+            setValue={(leg: Flight) => setInputRowFlightLegs((map) => new Map(map).set(index, leg))}
           />
         ))
       ) : (
         <FlightInput
           setValidity={(isValid: boolean) =>
-            setInputRowsValid((map) => new Map(map.set(0, isValid)))
+            setInputRowsValid((map) => new Map(map).set(0, isValid))
           }
-          setValue={(leg: Flight) => setInputRowFlightLegs((map) => new Map(map.set(0, leg)))}
+          setValue={(leg: Flight) => setInputRowFlightLegs((map) => new Map(map).set(0, leg))}
         />
       )}
       <div className="show-emissions-button">

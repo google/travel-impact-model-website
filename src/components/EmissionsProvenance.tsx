@@ -15,6 +15,7 @@
 import { Typography } from "@mui/material";
 import {
   ComputeDetailedFlightEmissionsResponse,
+  ComputeScope3DetailedFlightEmissionsResponse,
   EmissionsProvenance_EmissionsProvenanceEntry,
   EmissionsProvenance_EmissionsProvenanceEntry_DataSource,
   EmissionsProvenance_EmissionsProvenanceEntry_DataCategory,
@@ -223,7 +224,8 @@ export function EasaLabelSource(): React.JSX.Element {
  ******************************************/
 
 type Props = {
-  emissionsData: ComputeDetailedFlightEmissionsResponse;
+  emissionsData?: ComputeDetailedFlightEmissionsResponse;
+  scope3EmissionsData?: ComputeScope3DetailedFlightEmissionsResponse;
 };
 
 function formatProvenanceType(name: string, description?: string): string | React.JSX.Element {
@@ -336,9 +338,9 @@ function formatDataStrategy(
   return "Not Available";
 }
 
-function getEasaLabelRowData({ emissionsData }: Props): RowData[] {
+function getEasaLabelRowData(props: Props): RowData[] {
   const easaData =
-    emissionsData.flightsWithDetailedEmissions[0].emissionsMetadata?.easaLabelMetadata;
+    props.emissionsData?.flightsWithDetailedEmissions[0].emissionsMetadata?.easaLabelMetadata;
 
   if (easaData === undefined || easaData.safDiscountPercentage === undefined) {
     return [];
@@ -362,10 +364,12 @@ function getEasaLabelRowData({ emissionsData }: Props): RowData[] {
   return rowsData;
 }
 
-function getProvenanceRowData({ emissionsData }: Props): RowData[] {
-  const provenanceData =
-    emissionsData.flightsWithDetailedEmissions[0].emissionsMetadata?.emissionsProvenance
-      ?.provenanceEntries;
+function getProvenanceRowData(props: Props): RowData[] {
+  const flightMetadata = props.emissionsData
+    ? props.emissionsData.flightsWithDetailedEmissions[0].emissionsMetadata
+    : props.scope3EmissionsData?.flightsDetailedEmissions[0].emissionsMetadata;
+
+  const provenanceData = flightMetadata?.emissionsProvenance?.provenanceEntries;
   // If provenance data is undefined, return nothing.
   if (provenanceData === undefined || provenanceData.length === 0) {
     return [];
@@ -494,13 +498,12 @@ function getProvenanceRowData({ emissionsData }: Props): RowData[] {
   return rowsData;
 }
 
-function EmissionsProvenance({ emissionsData }: Props): React.JSX.Element {
+function EmissionsProvenance(props: Props): React.JSX.Element {
   const isEasaLabel =
-    emissionsData.flightsWithDetailedEmissions[0].flightEmissionsDetails?.source == Source.EASA;
+    props.emissionsData?.flightsWithDetailedEmissions[0].flightEmissionsDetails?.source ==
+    Source.EASA;
 
-  const rowsData = isEasaLabel
-    ? getEasaLabelRowData({ emissionsData })
-    : getProvenanceRowData({ emissionsData });
+  const rowsData = isEasaLabel ? getEasaLabelRowData(props) : getProvenanceRowData(props);
 
   if (rowsData.length == 0) {
     return <></>;

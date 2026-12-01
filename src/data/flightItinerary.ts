@@ -16,6 +16,9 @@ import { convertDateMessageToString, convertStringToDateMessage } from "./flight
 import {
   ComputeDetailedFlightEmissionsRequest,
   ComputeTypicalFlightEmissionsRequest,
+  ComputeScope3DetailedFlightEmissionsRequest,
+  Scope3FlightSegment,
+  Scope3FlightSegment_CabinClass,
   Flight,
   Market,
 } from "../api/proto/generated/travelImpactModelProto";
@@ -32,6 +35,7 @@ export const FLIGHT_ITINERARY_URL_PARAM = "itinerary";
 export function parseFlightItineraryUrlParam(
   itineraryStr: string
 ): ComputeDetailedFlightEmissionsRequest {
+  const defaultDate = convertStringToDateMessage("");
   return {
     flights: itineraryStr
       ? itineraryStr.split(/[//,]+/).map((leg) => {
@@ -41,8 +45,39 @@ export function parseFlightItineraryUrlParam(
             destination: legBits[1] || "",
             operatingCarrierCode: legBits?.[2] || "",
             flightNumber: legBits?.[3] || "",
-            departureDate: (legBits?.[4] && convertStringToDateMessage(legBits[4])) || "",
+            departureDate: legBits?.[4] ? convertStringToDateMessage(legBits[4]) : defaultDate,
           } as Flight;
+        })
+      : [],
+  };
+}
+
+export function parseScope3ItineraryUrlParam(
+  itineraryStr: string
+): ComputeScope3DetailedFlightEmissionsRequest {
+  const defaultDate = convertStringToDateMessage("");
+  return {
+    modelVersion: undefined,
+    flights: itineraryStr
+      ? itineraryStr.split(/[//,]+/).map((leg) => {
+          const legBits = leg.split("-");
+          const parsedFlightNumber = parseInt(legBits?.[3]);
+          const parsedCabinClass = parseInt(legBits?.[5]);
+          const segment: Scope3FlightSegment = {
+            origin: legBits[0] || "",
+            destination: legBits[1] || "",
+            departureDate: legBits?.[4] ? convertStringToDateMessage(legBits[4]) : defaultDate,
+            cabinClass: !isNaN(parsedCabinClass)
+              ? parsedCabinClass
+              : Scope3FlightSegment_CabinClass.ECONOMY,
+          };
+          if (legBits?.[2]) {
+            segment.carrierCode = legBits[2];
+          }
+          if (!isNaN(parsedFlightNumber)) {
+            segment.flightNumber = parsedFlightNumber;
+          }
+          return segment;
         })
       : [],
   };
@@ -60,19 +95,25 @@ export function detailedFlightEmissionsRequestToTypicalFlightEmissionsRequest(
 
 /**
  * Encodes the provided list of flights into a URL param in the format
- * "ZRH-LON-LH-123-20231101,MUC-NYC-BA-456-20241124".
+ * "ZRH-LON-LH-123-20231101-1,MUC-NYC-BA-456-20241124".
  */
-export function generateFlightItineraryUrlParam(itinerary: Flight[]): string {
+export function generateFlightItineraryUrlParam(
+  itinerary: (Flight & { cabinClass?: number })[]
+): string {
   return itinerary
-    .map((leg) =>
-      [
+    .map((leg) => {
+      let param = [
         leg.origin || "",
         leg.destination || "",
         leg.operatingCarrierCode || "",
         leg.flightNumber || "",
         leg.departureDate ? convertDateMessageToString(leg.departureDate) : "",
-      ].join("-")
-    )
+      ].join("-");
+      if (leg.cabinClass !== undefined) {
+        param += `-${leg.cabinClass}`;
+      }
+      return param;
+    })
     .join(",");
 }
 
